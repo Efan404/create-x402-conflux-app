@@ -1,0 +1,26 @@
+{
+  "name": "create-x402-app",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Scaffold CLI for Conflux x402 payment projects",
+  "bin": {
+    "create-x402-app": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.9.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^20.0.0"
+  }
+}

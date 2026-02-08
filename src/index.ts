@@ -22,6 +22,7 @@ if (args.includes('--help') || args.includes('-h')) {
   ${pc.bold('create-x402-app')} v${pkg.version}
 
   Scaffold a Conflux x402 payment project.
+  Presets: core, core+identity
 
   ${pc.dim('Usage:')}
     npx create-x402-app

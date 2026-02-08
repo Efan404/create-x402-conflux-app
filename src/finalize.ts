@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process'
 import path from 'node:path'
-import { spinner, log, outro, note } from '@clack/prompts'
+import { spinner, outro, note } from '@clack/prompts'
 import pc from 'picocolors'
 import type { WizardAnswers } from './wizard.js'
 
@@ -11,7 +11,6 @@ export async function finalize(
   const s = spinner()
   const projectName = path.basename(targetDir)
 
-  // 1. Git init
   s.start('Initializing git repository...')
   try {
     execSync('git init', { cwd: targetDir, stdio: 'ignore' })
@@ -20,33 +19,32 @@ export async function finalize(
     s.stop('Skipped git init')
   }
 
-  // 2. Install dependencies
   const pm = answers.packageManager
   s.start(`Installing dependencies with ${pm}...`)
   try {
-    const installCmd =
-      pm === 'yarn' ? 'yarn install' : `${pm} install`
+    const installCmd = pm === 'yarn' ? 'yarn install' : `${pm} install`
     execSync(installCmd, { cwd: targetDir, stdio: 'ignore', timeout: 120_000 })
     s.stop('Dependencies installed')
   } catch {
     s.stop(`Could not install dependencies — run ${pc.cyan(`${pm} install`)} manually`)
   }
 
-  // 3. Next steps
+  const runPrefix = pm === 'npm' ? 'npm run' : pm
   const steps = [
     `cd ${projectName}`,
     'cp .env.example .env     # Fill in your private keys',
-    `${pm === 'npm' ? 'npm run' : pm} build               # Build all packages`,
-    `${pm === 'npm' ? 'npm run' : pm} dev:facilitator     # Start facilitator (terminal 1)`,
-    `${pm === 'npm' ? 'npm run' : pm} dev:server          # Start server (terminal 2)`,
-    `${pm === 'npm' ? 'npm run' : pm} start:client        # Run client (terminal 3)`,
+    `${runPrefix} build               # Build all packages`,
+    `${runPrefix} dev:facilitator     # Start facilitator (terminal 1)`,
+    `${runPrefix} dev:sandbox         # Start sandbox API (terminal 2)`,
+    `${runPrefix} start:client        # Run client (terminal 3)`,
   ]
 
-  if (answers.includeIdentity) {
+  if (answers.preset === 'core+identity') {
     steps.push('')
     steps.push('Identity setup:')
-    steps.push(`  ${pm === 'npm' ? 'npm run' : pm} test:contracts      # Run contract tests`)
-    steps.push(`  ${pm === 'npm' ? 'npm run' : pm} deploy:contracts    # Deploy to Conflux eSpace`)
+    steps.push(`  ${runPrefix} dev:attestor      # Start attestor service`)
+    steps.push(`  ${runPrefix} test:contracts    # Run contract tests`)
+    steps.push(`  ${runPrefix} deploy:contracts  # Deploy identity contracts`)
   }
 
   note(steps.join('\n'), 'Next steps')

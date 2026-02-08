@@ -1,73 +1,95 @@
 #!/usr/bin/env node
 
-import { Command } from 'commander'
-import { config } from 'dotenv'
-import { resolve } from 'path'
+import { Command } from "commander";
+import { config } from "dotenv";
+import { resolve } from "path";
+import { register } from "./register.js";
+import { check } from "./check.js";
+import { serve } from "./serve.js";
+import { submit } from "./submit.js";
 
-config({ path: resolve(process.cwd(), '../../.env') })
+// Load environment variables from root
+config({ path: resolve(process.cwd(), "../../.env") });
 
-const program = new Command()
+const program = new Command();
 
 program
-  .name('x402-identity')
-  .description('CLI tool for managing x402 client identities')
-  .version('0.1.0')
+  .name("x402-identity")
+  .description("CLI tool for managing x402 client identities")
+  .version("0.1.0");
 
 program
-  .command('check')
-  .description('Check identity registration status')
-  .requiredOption('-a, --address <address>', 'Address to check')
-  .option('--rpc <url>', 'RPC URL', process.env.RPC_URL || '{{RPC_URL}}')
-  .option('--registry <address>', 'Identity registry contract address', process.env.IDENTITY_REGISTRY_ADDRESS)
-  .action(async (options) => {
-    const { createPublicClient, http } = await import('viem')
-    const { confluxESpace } = await import('@{{PROJECT_NAME}}/chain-config')
+  .command("register")
+  .description("Register a new client identity")
+  .requiredOption("-d, --domain <domain>", "Domain to verify")
+  .option("-a, --address <address>", "Client address (defaults to CLIENT_PRIVATE_KEY from env)")
+  .option(
+    "-m, --method <method>",
+    "Verification method: http or dns",
+    "http"
+  )
+  .option(
+    "--attestor <url>",
+    "Attestor service URL",
+    process.env.ATTESTOR_URL || "http://localhost:3003"
+  )
+  .option(
+    "--rpc <url>",
+    "RPC URL",
+    process.env.RPC_URL || "https://evm.confluxrpc.com"
+  )
+  .option(
+    "--registry <address>",
+    "Identity registry contract address",
+    process.env.IDENTITY_REGISTRY_ADDRESS
+  )
+  .option(
+    "--verifier <address>",
+    "ZK verifier contract address",
+    process.env.ZK_VERIFIER_ADDRESS
+  )
+  .action(register);
 
-    const client = createPublicClient({
-      chain: confluxESpace,
-      transport: http(options.rpc),
-    })
+program
+  .command("check")
+  .description("Check identity registration status")
+  .requiredOption("-a, --address <address>", "Address to check")
+  .option(
+    "--rpc <url>",
+    "RPC URL",
+    process.env.RPC_URL || "https://evm.confluxrpc.com"
+  )
+  .option(
+    "--registry <address>",
+    "Identity registry contract address",
+    process.env.IDENTITY_REGISTRY_ADDRESS
+  )
+  .action(check);
 
-    const IDENTITY_REGISTRY_ABI = [
-      {
-        inputs: [{ internalType: 'address', name: 'user', type: 'address' }],
-        name: 'isValid',
-        outputs: [{ internalType: 'bool', name: '', type: 'bool' }],
-        stateMutability: 'view',
-        type: 'function',
-      },
-      {
-        inputs: [{ internalType: 'address', name: 'user', type: 'address' }],
-        name: 'getIdentity',
-        outputs: [
-          { internalType: 'bytes32', name: 'domainHash', type: 'bytes32' },
-          { internalType: 'uint64', name: 'issuedAt', type: 'uint64' },
-          { internalType: 'uint64', name: 'expiresAt', type: 'uint64' },
-          { internalType: 'bool', name: 'valid', type: 'bool' },
-        ],
-        stateMutability: 'view',
-        type: 'function',
-      },
-    ] as const
+program
+  .command("serve")
+  .description("Start HTTP server to respond to domain verification challenges")
+  .requiredOption("-c, --challenge <code>", "Challenge code to serve")
+  .option("-p, --port <port>", "Port to listen on", "8080")
+  .action(serve);
 
-    try {
-      const identity = await client.readContract({
-        address: options.registry as `0x${string}`,
-        abi: IDENTITY_REGISTRY_ABI,
-        functionName: 'getIdentity',
-        args: [options.address as `0x${string}`],
-      })
+program
+  .command("submit")
+  .description("Submit attestation proof to blockchain (skip verification)")
+  .requiredOption("-s, --signature <sig>", "Attestor signature (from /attest response)")
+  .requiredOption("-d, --domain-hash <hash>", "Domain hash (from /attest response)")
+  .requiredOption("-e, --expiry <timestamp>", "Expiry timestamp (from /attest response)")
+  .option("-a, --address <address>", "User address (defaults to CLIENT_PRIVATE_KEY from env)")
+  .option(
+    "--rpc <url>",
+    "RPC URL",
+    process.env.RPC_URL || "https://evm.confluxrpc.com"
+  )
+  .option(
+    "--verifier <address>",
+    "ZK verifier contract address",
+    process.env.ZK_VERIFIER_ADDRESS
+  )
+  .action(submit);
 
-      const [domainHash, issuedAt, expiresAt, valid] = identity
-      console.log(`\nIdentity for ${options.address}:`)
-      console.log(`  Domain hash: ${domainHash}`)
-      console.log(`  Issued at:   ${new Date(Number(issuedAt) * 1000).toISOString()}`)
-      console.log(`  Expires at:  ${new Date(Number(expiresAt) * 1000).toISOString()}`)
-      console.log(`  Valid:       ${valid}`)
-    } catch (error) {
-      console.error('Failed to check identity:', error instanceof Error ? error.message : error)
-      process.exit(1)
-    }
-  })
-
-program.parse()
+program.parse();

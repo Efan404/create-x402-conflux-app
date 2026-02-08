@@ -15,7 +15,7 @@ const config: HardhatUserConfig = {
     },
   },
   networks: {
-    confluxESpaceTestnet: {
+    confluxESpace: {
       url: "https://evmtestnet.confluxrpc.com",
       chainId: 71,
       accounts: process.env.FACILITATOR_PRIVATE_KEY

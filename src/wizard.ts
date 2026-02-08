@@ -1,13 +1,17 @@
 import * as p from '@clack/prompts'
 import pc from 'picocolors'
 
+export type ScaffoldPreset = 'core' | 'core+identity'
+
 export interface WizardAnswers {
   projectName: string
+  preset: ScaffoldPreset
   network: 'mainnet' | 'testnet'
   chainId: number
   rpcUrl: string
+  networkCaip2: `eip155:${number}`
   authMode: 'none' | 'domain_gate'
-  includeIdentity: boolean
+  authEnabled: 'true' | 'false'
   packageManager: 'pnpm' | 'npm' | 'yarn'
 }
 
@@ -27,6 +31,23 @@ export async function runWizard(): Promise<WizardAnswers | undefined> {
           },
         }),
 
+      preset: () =>
+        p.select({
+          message: 'Template preset',
+          options: [
+            {
+              value: 'core' as const,
+              label: 'Core',
+              hint: 'facilitator + sandbox + client + express middleware',
+            },
+            {
+              value: 'core+identity' as const,
+              label: 'Core + Identity',
+              hint: 'core plus contracts + attestor + identity CLI',
+            },
+          ],
+        }),
+
       network: () =>
         p.select({
           message: 'Which network?',
@@ -42,33 +63,6 @@ export async function runWizard(): Promise<WizardAnswers | undefined> {
             },
           ],
         }),
-
-      authMode: () =>
-        p.select({
-          message: 'Authentication mode',
-          options: [
-            {
-              value: 'none' as const,
-              label: 'None',
-              hint: 'pure x402 payments, no identity gate',
-            },
-            {
-              value: 'domain_gate' as const,
-              label: 'Domain gate',
-              hint: 'wallet signature + on-chain identity registry',
-            },
-          ],
-        }),
-
-      includeIdentity: ({ results }) => {
-        if (results.authMode !== 'domain_gate') {
-          return Promise.resolve(false)
-        }
-        return p.confirm({
-          message: 'Include identity contracts, attestor & CLI packages?',
-          initialValue: true,
-        })
-      },
 
       packageManager: () =>
         p.select({
@@ -95,13 +89,18 @@ export async function runWizard(): Promise<WizardAnswers | undefined> {
       ? 'https://evm.confluxrpc.com'
       : 'https://evmtestnet.confluxrpc.com'
 
+  const networkCaip2 = `eip155:${chainId}` as const
+  const identityPreset = answers.preset === 'core+identity'
+
   return {
     projectName: answers.projectName,
+    preset: answers.preset,
     network: answers.network,
     chainId,
     rpcUrl,
-    authMode: answers.authMode,
-    includeIdentity: answers.includeIdentity as boolean,
+    networkCaip2,
+    authMode: identityPreset ? 'domain_gate' : 'none',
+    authEnabled: identityPreset ? 'true' : 'false',
     packageManager: answers.packageManager,
   }
 }

@@ -1,0 +1,19 @@
+{
+  "name": "{{PROJECT_NAME}}",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Conflux eSpace x402 payment developer toolkit",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev:facilitator": "pnpm --filter @{{PROJECT_NAME}}/facilitator dev",
+    "dev:sandbox": "pnpm --filter @{{PROJECT_NAME}}/sandbox dev",
+    "dev:server": "pnpm --filter @{{PROJECT_NAME}}/sandbox dev",
+    "register:chart-agent": "pnpm --filter @{{PROJECT_NAME}}/sandbox register:chart-agent",
+    "start:client": "pnpm --filter @{{PROJECT_NAME}}/client start",
+    "start:client:manual": "pnpm --filter @{{PROJECT_NAME}}/client start:manual",
+    "test": "pnpm -r test"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

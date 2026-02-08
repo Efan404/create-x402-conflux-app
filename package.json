@@ -1,6 +1,6 @@
 {
   "name": "create-x402-conflux-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Scaffold CLI for Conflux x402 payment projects",
   "bin": {
@@ -13,6 +13,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
+    "test": "pnpm build && node --test test/**/*.test.mjs",
     "prepublishOnly": "npm run build && npm pack --dry-run"
   },
   "dependencies": {

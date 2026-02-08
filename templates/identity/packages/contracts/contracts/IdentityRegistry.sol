@@ -13,8 +13,13 @@ contract IdentityRegistry {
         uint64 expiresAt;
     }
 
+    /// @notice Mapping from user address to their registered identity
     mapping(address => Identity) public identities;
+
+    /// @notice Address of the ZK Verifier contract (only this can write)
     address public verifier;
+
+    /// @notice Contract owner (can update verifier address)
     address public owner;
 
     event IdentityRegistered(
@@ -36,6 +41,7 @@ contract IdentityRegistry {
     error NotVerifier();
     error NotOwner();
     error ZeroAddress();
+    error IdentityExpired();
 
     modifier onlyVerifier() {
         if (msg.sender != verifier) revert NotVerifier();
@@ -51,12 +57,22 @@ contract IdentityRegistry {
         owner = msg.sender;
     }
 
+    /**
+     * @notice Set the ZK Verifier contract address
+     * @param _verifier Address of the verifier contract
+     */
     function setVerifier(address _verifier) external onlyOwner {
         if (_verifier == address(0)) revert ZeroAddress();
         emit VerifierUpdated(verifier, _verifier);
         verifier = _verifier;
     }
 
+    /**
+     * @notice Register a new identity (only callable by verifier)
+     * @param user Address of the user
+     * @param domainHash keccak256 hash of the domain
+     * @param expiry Unix timestamp when identity expires
+     */
     function register(
         address user,
         bytes32 domainHash,
@@ -73,11 +89,24 @@ contract IdentityRegistry {
         emit IdentityRegistered(user, domainHash, expiry);
     }
 
+    /**
+     * @notice Check if a user has a valid (non-expired) identity
+     * @param user Address to check
+     * @return bool True if user has valid identity
+     */
     function isValid(address user) external view returns (bool) {
         Identity memory id = identities[user];
         return id.expiresAt > block.timestamp;
     }
 
+    /**
+     * @notice Get identity details for a user
+     * @param user Address to query
+     * @return domainHash The domain hash
+     * @return issuedAt Timestamp when registered
+     * @return expiresAt Timestamp when expires
+     * @return valid Whether currently valid
+     */
     function getIdentity(address user)
         external
         view
@@ -97,6 +126,10 @@ contract IdentityRegistry {
         );
     }
 
+    /**
+     * @notice Transfer ownership to a new address
+     * @param newOwner Address of the new owner
+     */
     function transferOwnership(address newOwner) external onlyOwner {
         if (newOwner == address(0)) revert ZeroAddress();
         emit OwnershipTransferred(owner, newOwner);
